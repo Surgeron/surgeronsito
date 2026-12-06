@@ -150,6 +150,28 @@ export interface ChatMessage {
   timestamp: number;
 }
 
+export interface TradeOffer {
+  id: string;
+  from_player_id: string;
+  to_player_id: string;
+  offer_cash: number;
+  offer_tiles: number[];
+  request_cash: number;
+  request_tiles: number[];
+}
+
+export interface CardReveal {
+  id: string;
+  kind: "special_card" | "joke" | "global_event";
+  card_id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  counterweight: string;
+  rarity: string;
+  player_id: string | null;
+}
+
 export interface GameState {
   room_code: string;
   host_id: string;
@@ -173,6 +195,8 @@ export interface GameState {
   auction: AuctionState | null;
   pending_rent: PendingRentDecision | null;
   pending_reaction: PendingReaction | null;
+  pending_trade: TradeOffer | null;
+  last_card_reveal: CardReveal | null;
   winner_id: string | null;
   logs: LogEntry[];
   chat: ChatMessage[];

@@ -10,6 +10,7 @@ from app.data.cards import get_card_pool, get_event_pool, load_jokes
 from app.models import (
     ActiveGlobalEvent,
     AuctionState,
+    CardReveal,
     ChatMessage,
     GameState,
     LogEntry,
@@ -22,6 +23,7 @@ from app.models import (
     RoomSettings,
     SpecialCardInstance,
     Tile,
+    TradeOffer,
 )
 
 GO_INDEX = 0
@@ -365,6 +367,17 @@ class GameEngine:
         if len(player.hand) >= MAX_HAND_SIZE:
             player.hand.pop(0)
         player.hand.append(inst)
+        self.state.last_card_reveal = CardReveal(
+            id=uuid.uuid4().hex[:10],
+            kind="special_card",
+            card_id=inst.card_id,
+            title=inst.name,
+            subtitle="Carta Especial",
+            description=inst.description,
+            counterweight=inst.counterweight,
+            rarity=inst.rarity,
+            player_id=player.id,
+        )
         self._log(
             f"🃏 {player.name} obtuvo una Carta Especial: [{inst.name}].",
             "card",
@@ -383,6 +396,16 @@ class GameEngine:
             chosen = self.rng.choice(pool)
 
         eid = chosen["event_id"]
+        self.state.last_card_reveal = CardReveal(
+            id=uuid.uuid4().hex[:10],
+            kind="global_event",
+            card_id=eid,
+            title=chosen["name"],
+            subtitle="Evento Global",
+            description=chosen["description"],
+            rarity="chaos" if chosen["is_chaos"] else "epic",
+            player_id=actor.id if actor else None,
+        )
         self._log(
             f"⚡ EVENTO GLOBAL: {chosen['name']} — {chosen['description']}",
             "event",
@@ -797,6 +820,16 @@ class GameEngine:
             self.state.turn_phase = "awaiting_end_turn"
             return
         joke = self.rng.choice(self.jokes)
+        self.state.last_card_reveal = CardReveal(
+            id=uuid.uuid4().hex[:10],
+            kind="joke",
+            card_id=str(joke.get("id", "")),
+            title=joke["title"],
+            subtitle="Peña & Chiste",
+            description=joke["text"],
+            rarity="normal",
+            player_id=player.id,
+        )
         self._log(f"😂 [{joke['title']}]: {joke['text']}", "joke")
         eff = joke.get("effect", "gain_cash")
         amount = int(joke.get("amount", 0))
@@ -1497,12 +1530,148 @@ class GameEngine:
         own.mortgaged = False
         self._log(f"🏦 {cp.name} levantó la hipoteca de {tile.name} por ${cost}.", "info")
 
+    # ── Intercambios entre jugadores ───────────────────────────────────
+
+    def _group_has_houses(self, tile_index: int) -> bool:
+        tile = self._tile(tile_index)
+        if tile.type != "property" or not tile.group:
+            own = self.state.ownerships.get(tile_index)
+            return bool(own and own.houses > 0)
+        for idx in COLOR_GROUPS.get(tile.group, []):
+            own = self.state.ownerships.get(idx)
+            if own and own.houses > 0:
+                return True
+        return False
+
+    def propose_trade(
+        self,
+        player_id: str,
+        to_player_id: str,
+        offer_cash: int = 0,
+        offer_tiles: list[int] | None = None,
+        request_cash: int = 0,
+        request_tiles: list[int] | None = None,
+    ) -> TradeOffer:
+        cp = self._assert_turn(player_id)
+        if self.state.turn_phase not in ("awaiting_roll", "awaiting_end_turn"):
+            raise GameRuleError("No podés proponer un intercambio en esta fase.")
+        if self.state.pending_trade is not None:
+            raise GameRuleError("Ya hay un intercambio pendiente de respuesta.")
+        if to_player_id == cp.id:
+            raise GameRuleError("No podés intercambiar con vos mismo.")
+
+        target = self._player(to_player_id)
+        if target.bankrupt:
+            raise GameRuleError("Ese jugador está en bancarrota.")
+
+        offer_cash = max(0, int(offer_cash))
+        request_cash = max(0, int(request_cash))
+        clean_offer_tiles = list(dict.fromkeys(int(i) for i in (offer_tiles or [])))
+        clean_request_tiles = list(dict.fromkeys(int(i) for i in (request_tiles or [])))
+
+        if (
+            offer_cash == 0
+            and request_cash == 0
+            and not clean_offer_tiles
+            and not clean_request_tiles
+        ):
+            raise GameRuleError("El intercambio no puede estar vacío.")
+
+        if cp.cash < offer_cash:
+            raise GameRuleError("No tenés suficiente efectivo para esa oferta.")
+        if target.cash < request_cash:
+            raise GameRuleError(f"{target.name} no tiene suficiente efectivo.")
+
+        for idx in clean_offer_tiles:
+            own = self.state.ownerships.get(idx)
+            if not own or own.owner_id != cp.id:
+                raise GameRuleError("Una de las propiedades ofrecidas no te pertenece.")
+            if self._group_has_houses(idx):
+                raise GameRuleError("No podés intercambiar propiedades de un grupo con casas.")
+            if idx in self.state.okupa_occupations:
+                raise GameRuleError("No podés intercambiar una propiedad tomada por un Okupa.")
+
+        for idx in clean_request_tiles:
+            own = self.state.ownerships.get(idx)
+            if not own or own.owner_id != target.id:
+                raise GameRuleError(f"Una de las propiedades pedidas no pertenece a {target.name}.")
+            if self._group_has_houses(idx):
+                raise GameRuleError("No podés pedir propiedades de un grupo con casas.")
+            if idx in self.state.okupa_occupations:
+                raise GameRuleError("No podés pedir una propiedad tomada por un Okupa.")
+
+        trade = TradeOffer(
+            id=uuid.uuid4().hex[:8],
+            from_player_id=cp.id,
+            to_player_id=target.id,
+            offer_cash=offer_cash,
+            offer_tiles=clean_offer_tiles,
+            request_cash=request_cash,
+            request_tiles=clean_request_tiles,
+        )
+        self.state.pending_trade = trade
+        self._log(
+            f"🤝 {cp.name} le propuso un intercambio a {target.name}.",
+            "info",
+        )
+        return trade
+
+    def respond_trade(self, player_id: str, accept: bool) -> None:
+        trade = self.state.pending_trade
+        if trade is None:
+            raise GameRuleError("No hay ningún intercambio pendiente.")
+
+        sender = self._player(trade.from_player_id)
+        receiver = self._player(trade.to_player_id)
+
+        if player_id == sender.id and not accept:
+            self.state.pending_trade = None
+            self._log(f"🤝 {sender.name} canceló su propuesta de intercambio.", "info")
+            return
+
+        if player_id != receiver.id:
+            raise GameRuleError("Solo el destinatario puede aceptar o rechazar este intercambio.")
+
+        self.state.pending_trade = None
+        if not accept:
+            self._log(
+                f"🤝 {receiver.name} rechazó el intercambio de {sender.name}.",
+                "info",
+            )
+            return
+
+        # Re-validar vigencia antes de ejecutar
+        if sender.cash < trade.offer_cash or receiver.cash < trade.request_cash:
+            raise GameRuleError("Alguno de los jugadores ya no tiene el efectivo acordado.")
+        for idx in trade.offer_tiles:
+            own = self.state.ownerships.get(idx)
+            if not own or own.owner_id != sender.id or self._group_has_houses(idx) or idx in self.state.okupa_occupations:
+                raise GameRuleError("Una propiedad ofrecida ya no está disponible para intercambio.")
+        for idx in trade.request_tiles:
+            own = self.state.ownerships.get(idx)
+            if not own or own.owner_id != receiver.id or self._group_has_houses(idx) or idx in self.state.okupa_occupations:
+                raise GameRuleError("Una propiedad pedida ya no está disponible para intercambio.")
+
+        sender.cash = sender.cash - trade.offer_cash + trade.request_cash
+        receiver.cash = receiver.cash - trade.request_cash + trade.offer_cash
+
+        for idx in trade.offer_tiles:
+            self.state.ownerships[idx].owner_id = receiver.id
+        for idx in trade.request_tiles:
+            self.state.ownerships[idx].owner_id = sender.id
+
+        self._log(
+            f"🤝 ¡Trato cerrado! {sender.name} y {receiver.name} completaron un intercambio.",
+            "event",
+        )
+
     # ── Fin de turno y avance de ronda ─────────────────────────────────
 
     def end_turn(self, player_id: str) -> None:
         cp = self._assert_turn(player_id)
         if self.state.turn_phase != "awaiting_end_turn":
             raise GameRuleError("Todavía tenés una acción pendiente antes de terminar el turno.")
+        self.state.pending_trade = None
 
         # Si sacó dobles (y no está preso ni okupa), tiene turno extra
         if (
@@ -1624,6 +1793,16 @@ class GameEngine:
             p_dict["hand_count"] = len(p_dict["hand"])
             if p_dict["id"] != viewer_id:
                 p_dict["hand"] = []
+        reveal = data.get("last_card_reveal")
+        if (
+            reveal
+            and reveal.get("kind") == "special_card"
+            and reveal.get("player_id") != viewer_id
+        ):
+            reveal["card_id"] = "hidden"
+            reveal["title"] = "Carta Especial Secreta"
+            reveal["description"] = "Un rival robó una Carta Especial y la guardó en su mano."
+            reveal["counterweight"] = ""
         # Convertir claves int de dicts a str de manera explícita para JSON limpio
         data["ownerships"] = {str(k): v for k, v in data["ownerships"].items()}
         data["okupa_occupations"] = {

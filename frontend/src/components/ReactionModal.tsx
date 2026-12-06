@@ -32,7 +32,7 @@ export function ReactionModal({ gameState, me, onAction }: ReactionModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-3xl border border-[#d62828]/60 bg-[#211b17] p-6 shadow-2xl">
+      <div className="animate-card-flip w-full max-w-md rounded-3xl border border-[#d62828]/60 bg-[#211b17] p-6 shadow-2xl">
         <div className="flex items-center justify-between text-[#ff7b7b]">
           <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
             <ShieldAlert className="h-4 w-4" /> ¡Ventana de Contraataque!

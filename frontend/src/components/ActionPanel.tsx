@@ -7,24 +7,31 @@ import { GameState, Player } from "@/lib/types";
 interface ActionPanelProps {
   gameState: GameState;
   me: Player;
+  compact?: boolean;
   onAction: (action: string, payload?: Record<string, unknown>) => void;
 }
 
-export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
+export function ActionPanel({
+  gameState,
+  me,
+  compact = false,
+  onAction,
+}: ActionPanelProps) {
   const currentPid = gameState.turn_order[gameState.current_turn_index];
   const isMyTurn = currentPid === me.id;
   const currentPlayer = gameState.players.find((p) => p.id === currentPid);
   const phase = gameState.turn_phase;
+  const myTile = BOARD_TILES[me.position];
 
   if (phase === "game_over") {
     const winner = gameState.players.find((p) => p.id === gameState.winner_id);
     return (
-      <div className="rounded-2xl border border-[#e09f3e]/50 bg-[#211b17] p-4 text-center">
-        <Trophy className="mx-auto h-8 w-8 text-[#e09f3e]" />
-        <h3 className="mt-2 text-lg font-bold text-[#f6efe4]">
+      <div className="rounded-2xl border border-[#e09f3e]/50 bg-[#211b17] p-3 text-center">
+        <Trophy className="mx-auto h-7 w-7 text-[#e09f3e]" />
+        <h3 className="mt-1 text-base font-bold text-[#f6efe4]">
           ¡{winner?.name || "Ganador"} conquistó Jujuy!
         </h3>
-        <p className="text-xs text-[#f6efe4]/65">Partida finalizada.</p>
+        <p className="text-[11px] text-[#f6efe4]/65">Partida finalizada.</p>
       </div>
     );
   }
@@ -37,36 +44,44 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
     ? Math.round(pendingTile.price * priceMult)
     : 0;
 
-  // Propiedades mías actualmente okupadas para acceso rápido al desalojo
   const myOccupiedTiles = Object.values(gameState.okupa_occupations).filter(
     (occ) => gameState.ownerships[String(occ.tile_index)]?.owner_id === me.id
   );
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#211b17]/95 p-4 shadow-xl">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[#e09f3e]">
-          Panel de Acciones
+    <div
+      className={`rounded-2xl border border-white/10 bg-[#211b17]/95 shadow-xl ${
+        compact ? "p-2.5" : "p-3"
+      }`}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
+        <span className="truncate text-[#f6efe4]/75">
+          📍 <strong className="text-[#f6efe4]">{myTile?.name}</strong>
         </span>
-        <span className="text-xs text-[#f6efe4]/65">
-          {isMyTurn ? "🟢 Tu turno" : `⏳ Turno de ${currentPlayer?.name || "—"}`}
+        <span
+          className={`shrink-0 font-bold ${
+            isMyTurn ? "text-[#2a9d8f]" : "text-[#f6efe4]/55"
+          }`}
+        >
+          {isMyTurn ? "🟢 Tu turno" : `⏳ ${currentPlayer?.name || "—"}`}
         </span>
       </div>
 
       {/* Decisión de alquiler */}
       {phase === "awaiting_rent_decision" &&
         gameState.pending_rent?.payer_id === me.id && (
-          <div className="space-y-2.5 rounded-xl border border-[#d62828]/40 bg-[#d62828]/10 p-3">
+          <div className="space-y-2 rounded-xl border border-[#d62828]/40 bg-[#d62828]/10 p-2.5">
             <p className="text-xs text-[#f6efe4]">
               Caíste en{" "}
-              <strong>{BOARD_TILES[gameState.pending_rent.tile_index]?.name}</strong>.
-              Alquiler: <strong className="text-[#e09f3e]">${gameState.pending_rent.amount}</strong>
+              <strong>{BOARD_TILES[gameState.pending_rent.tile_index]?.name}</strong> ·
+              Alquiler:{" "}
+              <strong className="text-[#e09f3e]">${gameState.pending_rent.amount}</strong>
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => onAction("pay_rent")}
-                className="flex-1 rounded-xl bg-[#e09f3e] px-3 py-2 text-xs font-bold text-[#161210] hover:bg-[#eab157]"
+                className="min-h-[42px] flex-1 rounded-xl bg-[#e09f3e] px-3 py-2 text-xs font-bold text-[#161210] hover:bg-[#eab157]"
               >
                 Pagar ${gameState.pending_rent.amount}
               </button>
@@ -78,9 +93,9 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
                     const card = me.hand.find((c) => c.card_id === "okupa");
                     if (card) onAction("play_card", { card_uid: card.uid });
                   }}
-                  className="flex-1 rounded-xl bg-[#d62828] px-3 py-2 text-xs font-bold text-white hover:bg-[#e63946]"
+                  className="min-h-[42px] flex-1 rounded-xl bg-[#d62828] px-3 py-2 text-xs font-bold text-white hover:bg-[#e63946]"
                 >
-                  🏚️ Usar Okupa
+                  🏚️ Okupa
                 </button>
               )}
 
@@ -91,7 +106,7 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
                     const card = me.hand.find((c) => c.card_id === "mega_okupa");
                     if (card) onAction("play_card", { card_uid: card.uid });
                   }}
-                  className="flex-1 rounded-xl bg-[#9b2226] px-3 py-2 text-xs font-bold text-white hover:bg-[#ae2012]"
+                  className="min-h-[42px] flex-1 rounded-xl bg-[#9b2226] px-3 py-2 text-xs font-bold text-white hover:bg-[#ae2012]"
                 >
                   🔥 MEGA OKUPA
                 </button>
@@ -104,9 +119,9 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
                     const card = me.hand.find((c) => c.card_id === "amparo");
                     if (card) onAction("play_card", { card_uid: card.uid });
                   }}
-                  className="flex-1 rounded-xl bg-[#2a9d8f] px-3 py-2 text-xs font-bold text-[#161210] hover:bg-[#38b5a6]"
+                  className="min-h-[42px] flex-1 rounded-xl bg-[#2a9d8f] px-3 py-2 text-xs font-bold text-[#161210] hover:bg-[#38b5a6]"
                 >
-                  🛡️ Usar Amparo
+                  🛡️ Amparo
                 </button>
               )}
             </div>
@@ -115,32 +130,36 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
 
       {/* Decisión de compra */}
       {isMyTurn && phase === "awaiting_buy_decision" && pendingTile && (
-        <div className="space-y-2.5 rounded-xl border border-[#e09f3e]/40 bg-[#e09f3e]/10 p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-bold text-[#f6efe4]">{pendingTile.name}</p>
-              <p className="text-[11px] text-[#f6efe4]/70">{pendingTile.description}</p>
-            </div>
-            <span className="shrink-0 rounded-lg bg-[#161210] px-2.5 py-1 text-xs font-bold text-[#e09f3e]">
+        <div className="space-y-2 rounded-xl border border-[#e09f3e]/40 bg-[#e09f3e]/10 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-bold text-[#f6efe4]">
+              {pendingTile.name}
+            </p>
+            <span className="shrink-0 rounded-lg bg-[#161210] px-2 py-0.5 text-xs font-bold text-[#e09f3e]">
               ${effectiveBuyPrice}
             </span>
           </div>
+          {!compact && pendingTile.description && (
+            <p className="text-[11px] leading-snug text-[#f6efe4]/70">
+              {pendingTile.description}
+            </p>
+          )}
           <div className="flex gap-2">
             <button
               type="button"
               disabled={me.cash < effectiveBuyPrice}
               onClick={() => onAction("buy_property")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a9d8f] py-2.5 text-xs font-bold text-[#161210] hover:bg-[#38b5a6] disabled:opacity-40"
+              className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a9d8f] py-2 text-xs font-bold text-[#161210] hover:bg-[#38b5a6] disabled:opacity-40"
             >
               <Home className="h-4 w-4" /> Comprar (${effectiveBuyPrice})
             </button>
             <button
               type="button"
               onClick={() => onAction("decline_property")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#161210] py-2.5 text-xs font-bold text-[#f6efe4] hover:border-[#e09f3e]"
+              className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#161210] py-2 text-xs font-bold text-[#f6efe4] hover:border-[#e09f3e]"
             >
               <Gavel className="h-4 w-4" />
-              {gameState.settings.auctions_enabled ? "Ir a Subasta" : "Pasar"}
+              {gameState.settings.auctions_enabled ? "Subastar" : "Pasar"}
             </button>
           </div>
         </div>
@@ -152,11 +171,11 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
           <button
             type="button"
             onClick={() => onAction("roll_dice")}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#e09f3e] py-3 text-sm font-bold text-[#161210] transition hover:bg-[#f0b457]"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#e09f3e] py-2.5 text-sm font-bold text-[#161210] transition hover:bg-[#f0b457] active:scale-[0.99]"
           >
             <Dices className="h-5 w-5" />
             {me.okupa_turns > 0
-              ? `Pasar turno Okupa (${me.okupa_turns} rest.)`
+              ? `Pasar turno Okupa (${me.okupa_turns})`
               : "Tirar Dados"}
           </button>
 
@@ -165,9 +184,9 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
               type="button"
               disabled={me.cash < 500}
               onClick={() => onAction("pay_jail_bail")}
-              className="flex items-center gap-1.5 rounded-xl border border-[#2a9d8f]/60 bg-[#2a9d8f]/15 px-3.5 py-3 text-xs font-bold text-[#2a9d8f] hover:bg-[#2a9d8f]/25 disabled:opacity-40"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#2a9d8f]/60 bg-[#2a9d8f]/15 px-3 py-2.5 text-xs font-bold text-[#2a9d8f] hover:bg-[#2a9d8f]/25 disabled:opacity-40"
             >
-              <KeyRound className="h-4 w-4" /> Pagar Fianza ($500)
+              <KeyRound className="h-4 w-4" /> Fianza ($500)
             </button>
           )}
         </div>
@@ -177,7 +196,7 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
         <button
           type="button"
           onClick={() => onAction("end_turn")}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2a9d8f] py-3 text-sm font-bold text-[#161210] transition hover:bg-[#38b5a6]"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2a9d8f] py-2.5 text-sm font-bold text-[#161210] transition hover:bg-[#38b5a6] active:scale-[0.99]"
         >
           <SkipForward className="h-4 w-4" />
           {gameState.doubles_streak > 0 && !me.in_jail && me.okupa_tile === null
@@ -190,8 +209,8 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
         phase !== "awaiting_rent_decision" &&
         phase !== "auction" &&
         phase !== "awaiting_counter_reaction" && (
-          <p className="py-2 text-center text-xs text-[#f6efe4]/55">
-            Podés revisar casillas haciendo clic en el tablero o escribir en el chat.
+          <p className="py-1 text-center text-[11px] text-[#f6efe4]/55">
+            Tocá una casilla para inspeccionar o arrastrá el tablero.
           </p>
         )}
 
@@ -199,15 +218,15 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
       {isMyTurn &&
         (phase === "awaiting_roll" || phase === "awaiting_end_turn") &&
         myOccupiedTiles.length > 0 && (
-          <div className="mt-3 space-y-2 rounded-xl border border-[#d62828]/40 bg-[#d62828]/10 p-3">
+          <div className="mt-2 space-y-1.5 rounded-xl border border-[#d62828]/40 bg-[#d62828]/10 p-2.5">
             {myOccupiedTiles.map((occ) => {
               const t = BOARD_TILES[occ.tile_index];
               const squatter = gameState.players.find((p) => p.id === occ.squatter_id);
               return (
                 <div key={occ.tile_index} className="space-y-1.5">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#ff8b8b]">
-                    <ShieldAlert className="h-4 w-4" />
-                    {squatter?.name} okupa {t.name} ({occ.turns_remaining} turno/s)
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#ff8b8b]">
+                    <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                    {squatter?.name} okupa {t.name} ({occ.turns_remaining}t)
                   </p>
                   <div className="flex gap-2">
                     <button
@@ -228,7 +247,7 @@ export function ActionPanel({ gameState, me, onAction }: ActionPanelProps) {
                       }
                       className="flex-1 rounded-lg border border-white/20 bg-[#161210] py-1.5 text-[11px] font-bold text-[#f6efe4] hover:border-[#e09f3e] disabled:opacity-40"
                     >
-                      Intentar dados (8+)
+                      Dados (8+)
                     </button>
                   </div>
                 </div>

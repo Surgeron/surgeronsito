@@ -21,7 +21,7 @@ export function AuctionModal({ gameState, me, onAction }: AuctionModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-3xl border border-[#2a9d8f]/50 bg-[#211b17] p-6 shadow-2xl">
+      <div className="animate-modal-pop w-full max-w-md rounded-3xl border border-[#2a9d8f]/50 bg-[#211b17] p-6 shadow-2xl">
         <div className="flex items-center gap-2 text-[#2a9d8f]">
           <Gavel className="h-5 w-5" />
           <span className="text-xs font-bold uppercase tracking-widest">

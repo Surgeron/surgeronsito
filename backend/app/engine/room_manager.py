@@ -227,6 +227,17 @@ class RoomManager:
             eng.mortgage_property(player_id, int(data.get("tile_index", -1)))
         elif action == "unmortgage_property":
             eng.unmortgage_property(player_id, int(data.get("tile_index", -1)))
+        elif action == "propose_trade":
+            eng.propose_trade(
+                player_id=player_id,
+                to_player_id=str(data.get("to_player_id", "")),
+                offer_cash=int(data.get("offer_cash", 0)),
+                offer_tiles=list(data.get("offer_tiles") or []),
+                request_cash=int(data.get("request_cash", 0)),
+                request_tiles=list(data.get("request_tiles") or []),
+            )
+        elif action == "respond_trade":
+            eng.respond_trade(player_id, bool(data.get("accept", False)))
         elif action == "end_turn":
             eng.end_turn(player_id)
         elif action == "chat_message":

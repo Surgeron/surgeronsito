@@ -158,6 +158,28 @@ class ChatMessage(BaseModel):
     timestamp: float
 
 
+class TradeOffer(BaseModel):
+    id: str
+    from_player_id: str
+    to_player_id: str
+    offer_cash: int = 0
+    offer_tiles: list[int] = Field(default_factory=list)
+    request_cash: int = 0
+    request_tiles: list[int] = Field(default_factory=list)
+
+
+class CardReveal(BaseModel):
+    id: str
+    kind: Literal["special_card", "joke", "global_event"]
+    card_id: str = ""
+    title: str
+    subtitle: str = ""
+    description: str
+    counterweight: str = ""
+    rarity: str = "normal"
+    player_id: str | None = None
+
+
 class GameState(BaseModel):
     room_code: str
     host_id: str
@@ -181,6 +203,8 @@ class GameState(BaseModel):
     auction: AuctionState | None = None
     pending_rent: PendingRentDecision | None = None
     pending_reaction: PendingReaction | None = None
+    pending_trade: TradeOffer | None = None
+    last_card_reveal: CardReveal | None = None
     winner_id: str | None = None
     logs: list[LogEntry] = Field(default_factory=list)
     chat: list[ChatMessage] = Field(default_factory=list)

@@ -305,3 +305,51 @@ def test_http_and_websocket_room_lifecycle() -> None:
             started = ws1.receive_json()
         assert started["state"]["turn_phase"] == "awaiting_roll"
         assert ws2.receive_json()["type"] == "state"
+
+
+def test_propose_and_respond_trade_and_validations() -> None:
+    eng, p1, p2 = _make_engine()
+    eng.state.ownerships[1] = PropertyOwnership(owner_id="p1")
+    eng.state.ownerships[3] = PropertyOwnership(owner_id="p1", houses=1)
+    eng.state.ownerships[6] = PropertyOwnership(owner_id="p2")
+
+    # Rechazar intercambio si la propiedad pertenece a un grupo con casas
+    with pytest.raises(GameRuleError):
+        eng.propose_trade("p1", "p2", offer_tiles=[1], request_tiles=[6])
+
+    # Limpiar casa y proponer intercambio válido: p1 da casilla 1 + $200 por casilla 6
+    eng.state.ownerships[3].houses = 0
+    trade = eng.propose_trade(
+        "p1", "p2", offer_cash=200, offer_tiles=[1], request_tiles=[6]
+    )
+    assert eng.state.pending_trade is not None
+    assert trade.from_player_id == "p1"
+
+    # Rechazo limpia el trade sin transferir nada
+    eng.respond_trade("p2", accept=False)
+    assert eng.state.pending_trade is None
+    assert eng.state.ownerships[1].owner_id == "p1"
+
+    # Nuevo intercambio aceptado
+    eng.propose_trade("p1", "p2", offer_cash=300, offer_tiles=[1], request_tiles=[6])
+    eng.respond_trade("p2", accept=True)
+    assert eng.state.pending_trade is None
+    assert eng.state.ownerships[1].owner_id == "p2"
+    assert eng.state.ownerships[6].owner_id == "p1"
+    assert p1.cash == 15000 - 300
+    assert p2.cash == 15000 + 300
+
+
+def test_last_card_reveal_and_privacy_masking() -> None:
+    eng, p1, p2 = _make_engine()
+    # p1 cae en casilla 10 (Carta Rota)
+    p1.position = 4
+    eng.roll_dice("p1", forced_dice=(2, 4))
+    assert eng.state.last_card_reveal is not None
+    assert eng.state.last_card_reveal.kind == "special_card"
+
+    for_p1 = eng.serialize_for_player("p1")
+    for_p2 = eng.serialize_for_player("p2")
+    assert for_p1["last_card_reveal"]["card_id"] != "hidden"
+    assert for_p2["last_card_reveal"]["card_id"] == "hidden"
+    assert for_p2["last_card_reveal"]["title"] == "Carta Especial Secreta"

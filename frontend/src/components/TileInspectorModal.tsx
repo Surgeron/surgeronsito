@@ -40,7 +40,7 @@ export function TileInspectorModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-[#211b17] shadow-2xl"
+        className="animate-modal-pop w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-[#211b17] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-3 w-full" style={{ backgroundColor: barColor }} />

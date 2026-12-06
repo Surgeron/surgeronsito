@@ -8,6 +8,7 @@ import { GameState, Player, SpecialCardInstance } from "@/lib/types";
 interface HandPanelProps {
   gameState: GameState;
   me: Player;
+  embedded?: boolean;
   onAction: (action: string, payload?: Record<string, unknown>) => void;
 }
 
@@ -18,7 +19,12 @@ const RARITY_BADGE: Record<string, string> = {
   chaos: "bg-[#d62828]/30 text-[#ff7b7b]",
 };
 
-export function HandPanel({ gameState, me, onAction }: HandPanelProps) {
+export function HandPanel({
+  gameState,
+  me,
+  embedded = false,
+  onAction,
+}: HandPanelProps) {
   const [selectedCard, setSelectedCard] = useState<SpecialCardInstance | null>(null);
   const [targetPlayerId, setTargetPlayerId] = useState<string>("");
   const [targetTileIdx, setTargetTileIdx] = useState<string>("");
@@ -74,8 +80,14 @@ export function HandPanel({ gameState, me, onAction }: HandPanelProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#211b17]/95 p-4 shadow-xl">
-      <div className="mb-3 flex items-center justify-between">
+    <div
+      className={
+        embedded
+          ? "flex flex-col"
+          : "rounded-2xl border border-white/10 bg-[#211b17]/95 p-4 shadow-xl"
+      }
+    >
+      <div className="mb-2.5 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e09f3e]">
           <Sparkles className="h-3.5 w-3.5" /> Mano Táctica ({me.hand.length}/2)
         </span>
@@ -113,7 +125,7 @@ export function HandPanel({ gameState, me, onAction }: HandPanelProps) {
                       type="button"
                       disabled={!playable}
                       onClick={() => handleTriggerCard(card)}
-                      className="shrink-0 rounded-lg bg-[#e09f3e] px-2.5 py-1 text-[11px] font-bold text-[#161210] hover:bg-[#f0b457] disabled:opacity-35"
+                      className="shrink-0 rounded-lg bg-[#e09f3e] px-3 py-1.5 text-[11px] font-bold text-[#161210] hover:bg-[#f0b457] disabled:opacity-35"
                     >
                       Jugar
                     </button>
