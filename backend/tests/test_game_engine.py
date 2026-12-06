@@ -101,6 +101,11 @@ def test_buy_and_rent_flow() -> None:
     assert p2.position == 3
     assert p2.cash == 15000 - 50
     assert p1.cash == 15000 - 700 + 50
+    assert eng.state.last_rent_payment is not None
+    assert eng.state.last_rent_payment.payer_id == "p2"
+    assert eng.state.last_rent_payment.receiver_id == "p1"
+    assert eng.state.last_rent_payment.tile_index == 3
+    assert eng.state.last_rent_payment.amount == 50
 
 
 def test_free_parking_pot_collects_taxes_and_pays_winner() -> None:
@@ -200,6 +205,10 @@ def test_amparo_counters_okupa_and_forces_rent_decision() -> None:
 
     eng.pay_rent("p2")
     assert p2.cash == 15000 - 50
+    assert eng.state.last_rent_payment is not None
+    assert eng.state.last_rent_payment.payer_id == "p2"
+    assert eng.state.last_rent_payment.receiver_id == "p1"
+    assert eng.state.last_rent_payment.amount == 50
 
 
 def test_hitos_estadio_ingenios_and_feria_perico() -> None:

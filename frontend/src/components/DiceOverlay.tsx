@@ -40,16 +40,16 @@ export function DiceOverlay({ gameState }: DiceOverlayProps) {
         1 + Math.floor(Math.random() * 6),
         1 + Math.floor(Math.random() * 6),
       ]);
-    }, 80);
+    }, 110);
 
     const landTimer = setTimeout(() => {
       clearInterval(spin);
       setRolling(false);
-    }, 450);
+    }, 780);
 
     const hideTimer = setTimeout(() => {
       setVisible(false);
-    }, 1250);
+    }, 1900);
 
     return () => {
       clearInterval(spin);

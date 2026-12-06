@@ -172,6 +172,15 @@ export interface CardReveal {
   player_id: string | null;
 }
 
+export interface RentPaymentNotice {
+  id: string;
+  payer_id: string;
+  receiver_id: string;
+  tile_index: number;
+  amount: number;
+  label: string;
+}
+
 export interface GameState {
   room_code: string;
   host_id: string;
@@ -197,6 +206,7 @@ export interface GameState {
   pending_reaction: PendingReaction | null;
   pending_trade: TradeOffer | null;
   last_card_reveal: CardReveal | null;
+  last_rent_payment: RentPaymentNotice | null;
   winner_id: string | null;
   logs: LogEntry[];
   chat: ChatMessage[];

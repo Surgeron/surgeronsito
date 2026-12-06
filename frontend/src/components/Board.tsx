@@ -130,7 +130,7 @@ export function Board({
         }
         return changed ? next : prev;
       });
-    }, 115);
+    }, 210);
 
     return () => clearInterval(timer);
   }, [gameState.players]);
@@ -355,7 +355,7 @@ export function Board({
           transform: `translate3d(${transform.tx}px, ${transform.ty}px, 0) scale(${transform.scale})`,
           transition: isDragging
             ? "none"
-            : "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+            : "transform 560ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className="will-change-transform"
       >

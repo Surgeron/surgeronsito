@@ -180,6 +180,15 @@ class CardReveal(BaseModel):
     player_id: str | None = None
 
 
+class RentPaymentNotice(BaseModel):
+    id: str
+    payer_id: str
+    receiver_id: str
+    tile_index: int
+    amount: int
+    label: str
+
+
 class GameState(BaseModel):
     room_code: str
     host_id: str
@@ -205,6 +214,7 @@ class GameState(BaseModel):
     pending_reaction: PendingReaction | None = None
     pending_trade: TradeOffer | None = None
     last_card_reveal: CardReveal | None = None
+    last_rent_payment: RentPaymentNotice | None = None
     winner_id: str | None = None
     logs: list[LogEntry] = Field(default_factory=list)
     chat: list[ChatMessage] = Field(default_factory=list)

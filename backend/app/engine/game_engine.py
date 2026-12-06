@@ -20,6 +20,7 @@ from app.models import (
     PendingRentDecision,
     Player,
     PropertyOwnership,
+    RentPaymentNotice,
     RoomSettings,
     SpecialCardInstance,
     Tile,
@@ -805,7 +806,16 @@ class GameEngine:
             )
             self.state.turn_phase = "awaiting_rent_decision"
         else:
-            self._transfer_cash(player, owner, rent, f"Alquiler en {tile.name}")
+            paid = self._transfer_cash(player, owner, rent, f"Alquiler en {tile.name}")
+            if paid > 0:
+                self.state.last_rent_payment = RentPaymentNotice(
+                    id=uuid.uuid4().hex[:10],
+                    payer_id=player.id,
+                    receiver_id=owner.id,
+                    tile_index=tile.index,
+                    amount=paid,
+                    label=f"Alquiler en {tile.name}",
+                )
             self._log(
                 f"💰 {player.name} pagó ${rent} de alquiler a {owner.name} por {tile.name}.",
                 "info",
@@ -975,7 +985,16 @@ class GameEngine:
         tile = self._tile(pr.tile_index)
 
         self.state.pending_rent = None
-        self._transfer_cash(payer, owner, pr.amount, f"Alquiler en {tile.name}")
+        paid = self._transfer_cash(payer, owner, pr.amount, f"Alquiler en {tile.name}")
+        if paid > 0:
+            self.state.last_rent_payment = RentPaymentNotice(
+                id=uuid.uuid4().hex[:10],
+                payer_id=payer.id,
+                receiver_id=owner.id,
+                tile_index=tile.index,
+                amount=paid,
+                label=f"Alquiler en {tile.name}",
+            )
         self._log(
             f"💰 {payer.name} pagó ${pr.amount} de alquiler a {owner.name} por {tile.name}.",
             "info",
@@ -1351,7 +1370,16 @@ class GameEngine:
         )
         turns = 3 if is_mega else 2
 
-        self._transfer_cash(owner, squatter, payout, f"Indemnización Okupa en {tile.name}")
+        paid = self._transfer_cash(owner, squatter, payout, f"Indemnización Okupa en {tile.name}")
+        if paid > 0:
+            self.state.last_rent_payment = RentPaymentNotice(
+                id=uuid.uuid4().hex[:10],
+                payer_id=owner.id,
+                receiver_id=squatter.id,
+                tile_index=tile.index,
+                amount=paid,
+                label=f"Indemnización Okupa en {tile.name}",
+            )
         squatter.okupa_tile = tile_index
         squatter.okupa_turns = turns
         self.state.doubles_streak = 0

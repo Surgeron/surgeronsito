@@ -27,6 +27,7 @@ import { ChatPanel, LogFeed } from "@/components/PlayerSidebar";
 import { PropertyCardModal } from "@/components/PropertyCardModal";
 import { PropertySummaryModal } from "@/components/PropertySummaryModal";
 import { ReactionModal } from "@/components/ReactionModal";
+import { RentPaymentOverlay } from "@/components/RentPaymentOverlay";
 import { TileInspectorModal } from "@/components/TileInspectorModal";
 import { IncomingTradeModal, TradeModal } from "@/components/TradeModal";
 import { TOKEN_INFO } from "@/lib/board";
@@ -81,7 +82,7 @@ export default function RoomPage({
     if (!me) return;
     if (prevCashRef.current !== null && prevCashRef.current !== me.cash) {
       setCashDelta({ amount: me.cash - prevCashRef.current, key: Date.now() });
-      const t = setTimeout(() => setCashDelta(null), 1850);
+      const t = setTimeout(() => setCashDelta(null), 2450);
       prevCashRef.current = me.cash;
       return () => clearTimeout(t);
     }
@@ -561,6 +562,7 @@ export default function RoomPage({
 
       {/* CAPA 3: Cartas animadas, dados y modales */}
       <DiceOverlay gameState={gameState} />
+      <RentPaymentOverlay gameState={gameState} playerId={session.player_id} />
 
       {me && (
         <PropertyCardModal gameState={gameState} me={me} onAction={sendAction} />
