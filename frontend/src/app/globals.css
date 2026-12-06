@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --font-outfit: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --bg-night: #161210;
+  --surface: #211b17;
+  --cream: #f6efe4;
+  --terracotta: #c8553d;
+  --ochre: #e09f3e;
+  --turquoise: #2a9d8f;
+  --cardon: #4f772d;
+}
+
+/* Scrollbar sutil andino */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(224, 159, 62, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(224, 159, 62, 0.55);
+}

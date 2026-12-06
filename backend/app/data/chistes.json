@@ -1,0 +1,86 @@
+[
+  {
+    "id": "chiste_01",
+    "title": "Empanadas de Tilcara a las 3 AM",
+    "text": "Encontraste el último puesto abierto después de la peña y vendiste el dato al grupo. Cobrás $400.",
+    "effect": "gain_cash",
+    "amount": 400
+  },
+  {
+    "id": "chiste_02",
+    "title": "Te dormiste en el colectivo a Palpalá",
+    "text": "Terminaste en la otra punta y tuviste que tomarte un remís de madrugada. Pagás $300 al Pozo.",
+    "effect": "pay_pot",
+    "amount": 300
+  },
+  {
+    "id": "chiste_03",
+    "title": "El amigo que nunca pone para el asado",
+    "text": "Hiciste la vaquita y todos te transfirieron tarde, pero pagaron. Cada rival te paga $150.",
+    "effect": "collect_from_all",
+    "amount": 150
+  },
+  {
+    "id": "chiste_04",
+    "title": "Lluvia en enero en San Salvador",
+    "text": "Se inundó la esquina de siempre y perdiste el paraguas. Pagás $250 al Pozo.",
+    "effect": "pay_pot",
+    "amount": 250
+  },
+  {
+    "id": "chiste_05",
+    "title": "Contacto en la Municipalidad",
+    "text": "Te pasaron un papel sellado por abajo de la mesa. ¡Robás una Carta Especial!",
+    "effect": "draw_special",
+    "amount": 1
+  },
+  {
+    "id": "chiste_06",
+    "title": "La espuma del Carnaval en la cara",
+    "text": "Te agarraron desprevenido en la comparsa y te tocó invitar la vuelta. Pagás $200 a cada rival.",
+    "effect": "pay_each_player",
+    "amount": 200
+  },
+  {
+    "id": "chiste_07",
+    "title": "Reventa en la cancha del Lobo",
+    "text": "Conseguiste dos plateas de último minuto y las ubicaste al toque. Cobrás $500.",
+    "effect": "gain_cash",
+    "amount": 500
+  },
+  {
+    "id": "chiste_08",
+    "title": "Subida al Hornocal sin aclimatarse",
+    "text": "Te apunaste y compraste 4 bolsas de hoja de coca y té de muña. Pagás $350 al Pozo.",
+    "effect": "pay_pot",
+    "amount": 350
+  },
+  {
+    "id": "chiste_09",
+    "title": "Fernet 70/30 en botella cortada",
+    "text": "Te tocó ser el barman oficial de la previa. ¡Todos aplauden y robás una Carta Especial!",
+    "effect": "draw_special",
+    "amount": 1
+  },
+  {
+    "id": "chiste_10",
+    "title": "Ataque de nostalgia en la Peña",
+    "text": "Sonó una chacarera y te fuiste directo a la Peña / Pozo Comunitario.",
+    "effect": "move_to",
+    "target_tile": 22
+  },
+  {
+    "id": "chiste_11",
+    "title": "Promoción 2x1 en tortillas rellenas",
+    "text": "Ahorraste toda la semana comiendo en la esquina. Cobrás $300.",
+    "effect": "gain_cash",
+    "amount": 300
+  },
+  {
+    "id": "chiste_12",
+    "title": "Te paró la caminera en Volcán",
+    "text": "Faltaba la VTV al día. Multa de $400 directa al Pozo Comunitario.",
+    "effect": "pay_pot",
+    "amount": 400
+  }
+]
